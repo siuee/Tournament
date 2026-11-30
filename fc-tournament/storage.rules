@@ -1,0 +1,16 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Files can be fetched by URL (get) but the bucket can't be listed.
+    // Uploads are capped at 25 MB and limited to images/video.
+    match /{allPaths=**} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.resource.size < 25 * 1024 * 1024
+                    && (request.resource.contentType.matches('image/.*')
+                        || request.resource.contentType.matches('video/.*'));
+      allow update, delete: if false;
+    }
+  }
+}

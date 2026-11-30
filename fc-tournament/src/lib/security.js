@@ -1,54 +1,24 @@
-import { db } from '../firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { auth } from '../firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
-const ADMIN_COLLECTION = 'admin';
-const SECURITY_DOC_ID = 'security';
-const DELETE_PASSWORD_FIELD = 'deletePasswordHash';
-const DEFAULT_DELETE_PASSWORD = 'root';
+// Dedicated admin account (Firebase Authentication -> Users). The password is never
+// stored in this repo or in Firestore; Firebase verifies it server-side, and the
+// Firestore/Storage rules only allow deletes for this account's UID.
+const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL;
 
-async function hashPasswordSha256(password) {
-  if (typeof window === 'undefined' || !window.crypto?.subtle) {
-    throw new Error('Secure hashing is not available in this environment.');
-  }
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password);
-  const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function getOrCreateDeletePasswordHash() {
-  const securityRef = doc(db, ADMIN_COLLECTION, SECURITY_DOC_ID);
-  const snap = await getDoc(securityRef);
-
-  if (snap.exists()) {
-    const data = snap.data() || {};
-    if (typeof data[DELETE_PASSWORD_FIELD] === 'string' && data[DELETE_PASSWORD_FIELD].length > 0) {
-      return data[DELETE_PASSWORD_FIELD];
-    }
-  }
-
-  // If no password is configured yet, seed with the default one.
-  const defaultHash = await hashPasswordSha256(DEFAULT_DELETE_PASSWORD);
-  await setDoc(
-    securityRef,
-    { [DELETE_PASSWORD_FIELD]: defaultHash },
-    { merge: true }
-  );
-  return defaultHash;
-}
-
+/**
+ * Signs in as the admin with the supplied password.
+ * Returns true on success (the session is then authorised to delete), false otherwise.
+ * Keeps the same signature the delete flows already use.
+ */
 export async function verifyDeletePassword(inputPassword) {
-  if (!inputPassword) return false;
+  if (!inputPassword || !ADMIN_EMAIL) return false;
   try {
-    const [storedHash, inputHash] = await Promise.all([
-      getOrCreateDeletePasswordHash(),
-      hashPasswordSha256(inputPassword),
-    ]);
-    return storedHash === inputHash;
+    await signInWithEmailAndPassword(auth, ADMIN_EMAIL, inputPassword);
+    return true;
   } catch (err) {
-    console.error('Password verification failed:', err);
+    // Don't log the password or the raw error object contents.
+    console.error('Admin sign-in failed:', err?.code || 'unknown');
     return false;
   }
 }
-
