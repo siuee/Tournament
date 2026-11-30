@@ -1,8 +1,10 @@
 import { initializeApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
+import { getAuth, setPersistence, inMemoryPersistence } from "firebase/auth";
 
-// Your exact Firebase configuration
+// NOTE: Firebase web config values are public by design. They identify the project;
+// they do NOT grant access. Access is enforced by firestore.rules / storage.rules.
 const firebaseConfig = {
   apiKey: "AIzaSyAggsGigZcO4_XwzDtBFkUDCRO4K0HbiEU",
   authDomain: "fc-tournament-6abe3.firebaseapp.com",
@@ -13,9 +15,11 @@ const firebaseConfig = {
   measurementId: "G-5YHWVE1ZB4"
 };
 
-// Initialize the Firebase App
 const app = initializeApp(firebaseConfig);
 
-// THESE ARE THE EXPORTS YOUR APP WAS LOOKING FOR!
 export const db = getFirestore(app);
 export const storage = getStorage(app);
+
+// Admin sign-in lives in memory only: a page reload signs the admin out.
+export const auth = getAuth(app);
+setPersistence(auth, inMemoryPersistence).catch(() => {});

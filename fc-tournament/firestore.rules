@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// UID of the admin user (Firebase console -> Authentication -> Users).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == "UmIQ37CBMsTBjYPrUEKBbGdnHbM2";
+    }
+
+    // Legacy delete-password document. Never readable or writable from clients.
+    match /admin/{document=**} {
+      allow read, write: if false;
+    }
+
+    // Public app data: anyone can read and contribute, but ONLY the admin can delete.
+    match /tournaments/{id}      { allow read, create, update: if true; allow delete: if isAdmin(); }
+    match /matches/{id}          { allow read, create, update: if true; allow delete: if isAdmin(); }
+    match /players/{id}          { allow read, create, update: if true; allow delete: if isAdmin(); }
+    match /insider_insights/{id} { allow read, create, update: if true; allow delete: if isAdmin(); }
+
+    match /betting_fixtures/{id} {
+      allow read, create, update: if true;
+      allow delete: if isAdmin();
+
+      match /bets/{betId}         { allow read, create, update: if true; allow delete: if isAdmin(); }
+      match /comments/{commentId} { allow read, create: if true; allow update, delete: if isAdmin(); }
+    }
+
+    // Everything else is denied by default.
+  }
+}
