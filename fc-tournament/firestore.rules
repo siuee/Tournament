@@ -1,12 +1,11 @@
 rules_version = '2';
 
-// Replace REPLACE_WITH_ADMIN_UID with the UID of the admin user
-// (Firebase console -> Authentication -> Users -> User UID).
+// UID of the admin user (Firebase console -> Authentication -> Users).
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function isAdmin() {
-      return request.auth != null && request.auth.uid == "REPLACE_WITH_ADMIN_UID";
+      return request.auth != null && request.auth.uid == "UmIQ37CBMsTBjYPrUEKBbGdnHbM2";
     }
 
     // Legacy delete-password document. Never readable or writable from clients.
